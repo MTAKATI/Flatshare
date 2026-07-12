@@ -1,8 +1,10 @@
 import asyncHandler from "express-async-handler";
 import Post from "../models/post.model.js";
 import User from "../models/user.model.js";
-import {getAuth} from "@clerk/express";
+import { getAuth } from "@clerk/express";
 import cloudinary from "../config/cloudinary.js";
+//import Notification from "../models/notification.model.js";
+import Comment from "../models/comment.model.js";
 
 export const getPosts = asyncHandler(async(req, res) => {
     const posts = await Post.find()
@@ -34,7 +36,7 @@ export const getPost = asyncHandler(async(req, res) => {
     if (!post) return res.status(404).json({error: "Post not found"});
 
     res.status(200).json({post});
-})
+});
 
 export const getUserPosts = asyncHandler(async(req, res) => {
     const {username} = req.params;
@@ -69,13 +71,9 @@ export const createPost = asyncHandler(async(req, res)=>{
 
     let imageUrl = "";
 
-    //upload image to Cloudinary if provided
     if (imageFile){
         try{
-            //convert buffer to base64 for cloudinary
-            const base64Image = `data:${imageFile.mimetype};base64,${imageFile.buffer.toString(
-                "base64"
-            )}`;
+            const base64Image = `data:${imageFile.mimetype};base64,${imageFile.buffer.toString("base64")}`;
 
             const uploadResponse = await cloudinary.uploader.upload(base64Image, {
                 folder: "social_media_posts",
@@ -107,24 +105,21 @@ export const likePost = asyncHandler(async(req, res) => {
     const {postId} = req.params;
 
     const user = await User.findOne({clerkId: userId});
-    const post = await Post.findById({postId});
+    const post = await Post.findById(postId); // Fixed syntax error here
 
     if (!user || !post) return res.status(404).json({error: "User or post not found"});
 
     const isLiked = post.likes.includes(user._id);
 
     if (isLiked){
-        //unlike
         await Post.findByIdAndUpdate(postId, {
             $pull: {likes: user._id},
         });
-    } else{
-        //like
+    } else {
         await Post.findByIdAndUpdate(postId, {
             $push: {likes: user._id},
         });
 
-        //create notification if not liking own post
         if (post.user.toString() !== user._id.toString()){
             await Notification.create({
                 from: user._id,
@@ -143,16 +138,17 @@ export const deletePost = asyncHandler(async(req, res)=> {
     const {userId} = getAuth(req);
     const {postId} = req.params;
 
+    // Fixed missing database queries here
+    const user = await User.findOne({clerkId: userId});
+    const post = await Post.findById(postId);
+
     if (!user || !post) return res.status(404).json({error: "User or post not found"});
 
     if (post.user.toString() !== user._id.toString()){
         return res.status(403).json({error: "You can only delete your own posts"});
     }
 
-    //delete all comments on this post
     await Comment.deleteMany({post: postId});
-
-    //delete the post
     await Post.findByIdAndDelete(postId);
 
     res.status(200).json({message: "Post deleted successfully"});
