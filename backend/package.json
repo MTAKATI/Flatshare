@@ -15,9 +15,12 @@
     "@arcjet/inspect": "^1.5.0",
     "@arcjet/node": "^1.5.0",
     "@clerk/express": "^2.1.40",
+    "cloudinary": "^2.10.0",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
-    "mongoose": "^9.7.4"
+    "express-async-handler": "^1.2.0",
+    "mongoose": "^9.7.4",
+    "multer": "^2.2.0"
   }
 }
