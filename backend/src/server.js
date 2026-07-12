@@ -1,12 +1,13 @@
 import express from "express";
 import cors from "cors";
-import {clerkMiddleware} from "@clerk/express";
+import { clerkMiddleware } from "@clerk/express";
 
 import userRoutes from "./routes/user.route.js";
-import postRouter from "./routes/post.route.js";
+import postRouter from "./routes/post.route.js"; // Imported as postRouter
+import commentRoutes from "./routes/comment.route.js";
 
-import {ENV} from "./config/env.js";
-import {connectDB} from "./config/db.js";
+import { ENV } from "./config/env.js";
+import { connectDB } from "./config/db.js";
 
 const app = express();
 app.use(cors());
@@ -17,19 +18,19 @@ app.use(clerkMiddleware());
 app.get("/", (req, res) => res.send("Hello from server"));
 
 app.use("/api/users", userRoutes);
-app.use("/api/posts", postRoutes);
+app.use("/api/posts", postRouter); // Fixed: matched to imported variable name
+app.use("/api/comments", commentRoutes);
 
-//error handling middleware
-app.use((err, req, res)=> {
+// Error handling middleware
+app.use((err, req, res, next) => {
     console.error("Unhandled error:", err);
-    res.status(500).json({error: err.message || "Internal server error"});
+    res.status(500).json({ error: err.message || "Internal server error" });
 });
 
 const startServer = async () => {
-    try{
+    try {
         await connectDB();
-
-        app.listen(ENV.PORT, () => console.log("Server is running on PORT: ", ENV.PORT ));
+        app.listen(ENV.PORT, () => console.log("Server is running on PORT: ", ENV.PORT));
     } catch (error) {
         console.log("Failed to start server: ", error);
         process.exit(1);
